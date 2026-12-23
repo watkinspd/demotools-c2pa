@@ -1,0 +1,15 @@
+demotools-c2pa
+Copyright 2026 Peter Watkins
+
+Licensed under the Apache License, Version 2.0 (see LICENSE), except for these two files, which are other people's work
+and are here unchanged:
+
+trust/C2PA-TRUST-LIST.pem
+  The C2PA Trust List, by the Coalition for Content Provenance and Authenticity.
+  Licensed under the Creative Commons Attribution 4.0 International licence (LICENSES/CC-BY-4.0.txt).
+  https://github.com/c2pa-org/conformance-public/blob/0b7dcb2b5cfaa8e45a15eaab5dc7328ad2c13bf0/trust-list/C2PA-TRUST-LIST.pem
+
+trust/INTERIM-TRUST-LIST.pem
+  The interim trust list, from the Content Authenticity Initiative's Verify site.
+  Copyright 2020 Adobe. Licensed under the Apache License, Version 2.0 (LICENSE).
+  https://github.com/contentauth/verify-site/blob/c2bf16d559ea4a70cb20d44cd1caee6c3bac9ec0/static/trust/anchors.pem

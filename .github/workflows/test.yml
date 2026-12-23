@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 Peter Watkins
+# SPDX-License-Identifier: Apache-2.0
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  licences:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install reuse
+      - run: reuse lint
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.13"]
+        library: ["", "c2pa-python"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install cryptography ${{ matrix.library }}
+      - run: python -m unittest discover -s tests -v

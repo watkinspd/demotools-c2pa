@@ -1,0 +1,6 @@
+__pycache__/
+.venv/
+# Pictures to check stay out of the repository
+*.png
+*.jpg
+*.jpeg
