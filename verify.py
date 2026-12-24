@@ -1250,6 +1250,18 @@ def ask_domains(steps):
     return list(out.values())
 
 
+def lookups(r):
+    """The names no domain has answered for yet, and where anyone with a browser can ask"""
+    asked = {(d["domain"], d["did"]) for d in r.get("domains") or [] if d["confirmed"] is not None}
+    links = dict.fromkeys(tuple(x) for s in r["steps"] for i in s["identities"] for x in i.get("links") or [])
+    # They're shown as they are, to be compared letter by letter, so only what a name and a DID are made of
+    return [
+        {"domain": d, "did": did, "look_up": [f"https://dns.google/resolve?name=_did.{d}&type=TXT", f"https://{d}/.well-known/did"]}
+        for d, did in links
+        if (d, did) not in asked and re.fullmatch(r"([a-z0-9-]+\.)+[a-z][a-z0-9-]*", d) and re.fullmatch(r"[A-Za-z0-9:.%_-]+", did)
+    ]
+
+
 # ---------------------------------------------------------------- 7. the report
 
 
@@ -1362,6 +1374,7 @@ def check(path, online=False):
     out["names_confirmed_online"] = None if not links else links <= confirmed
     # The library reads a file, and this tool writes none
     lib = None if in_pdf else second_opinion(path)
+    out["names_to_look_up"] = lookups(out)
     out["c2pa_library"] = lib
     if lib and lib["unexpected"]:
         problems.append(f"the C2PA project's library reports {', '.join(lib['unexpected'])}")
@@ -1438,7 +1451,7 @@ def text(r):
         o += ["", "**Names confirmed.** Each domain below says the identity that signed is its own."]
     elif names is False:
         o += ["", "**Names not confirmed.** The domain names below are what the signers call themselves. Anyone can claim a "
-              "domain in a file; run again with `--online` to ask the domains themselves."
+              "domain in a file; run again with `--online` to ask the domains themselves, or see Names to look up."
               if "domains" not in r else "**Names not all confirmed.** See Domains."]
     o += ["", "## What happened, oldest first", ""]
     for n, s in enumerate(r["steps"], 1):
@@ -1481,6 +1494,14 @@ def text(r):
     if r.get("domains"):
         said = {True: "CONFIRMED", False: "SAYS OTHERWISE", None: "NO ANSWER"}
         o += ["## Domains", ""] + [f"- {clean(d['domain'])}: {said[d['confirmed']]} ({clean(d['detail'])})" for d in r["domains"]] + [""]
+    if r.get("names_to_look_up"):
+        o += ["## Names to look up", "",
+              "These domains haven't been asked yet. With a web browser, open the first address for each. If it has a `did=` "
+              "record, that's the domain's answer; if not, open the second. The name is the domain's own only if the answer is "
+              "the identity below, letter for letter.", ""]
+        for x in r["names_to_look_up"]:
+            o += [f"- {x['domain']}", f"  - In the file: `{x['did']}`"] + [f"  - Look up: {u}" for u in x["look_up"]]
+        o.append("")
     o += ["## What this does and doesn't show", ""]
     o.append("- It shows who signed, what they said was done, and that nothing changed since. It doesn't show that what they said is true.")
     if len(r["steps"]) > 1:

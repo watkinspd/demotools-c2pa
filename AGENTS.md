@@ -8,7 +8,8 @@ inside the picture file: its Content Credentials, a standard of the Coalition fo
 
 1. Find the picture as a file in your workspace. You need its original bytes: what you see in the chat isn't enough.
    If you were given a PDF, give the tool the PDF itself: the original picture may be attached inside it.
-2. Get this repository: `git clone https://github.com/watkinspd/demotools-c2pa`. You need `verify.py` and the `trust`
+2. Get this repository: `git clone https://github.com/watkinspd/demotools-c2pa`, unless you were given it as a file (it
+   may be a zip attached inside a PDF). You need `verify.py` and the `trust`
    folder beside it. You're welcome to read `verify.py` before you run it: it's one file, reads only the picture and
    the lists in `trust`, writes nothing, and uses the network only with `--online`.
 3. Run it. It needs Python 3.9 or later and the `cryptography` package.
@@ -17,7 +18,13 @@ inside the picture file: its Content Credentials, a standard of the Coalition fo
    python3 verify.py --online picture.png
    ```
 
-   If you have no network, leave out `--online`. If you can install packages, `pip install c2pa-python` first adds a
+   If your code has no network, leave out `--online`, then ask the domains yourself with your web browser: the report
+   lists the addresses under "Names to look up". Compare each answer with the file by code, letter for letter, and say
+   which ones matched, which didn't, and which wouldn't open. Never assume a match. If you have no browser either, give
+   the person the addresses and offer to compare what they find. `--online` checks a little more than this: that the
+   identity's published history is still the one in the file.
+
+   If you can install packages, `pip install c2pa-python` first adds a
    second opinion from the C2PA project's own library.
 4. Answer from the report. Add `--json` if you need more detail.
 
@@ -45,7 +52,7 @@ You can describe what the picture shows as well, but keep what you see apart fro
 
 ## Getting it right
 
-- **Unconfirmed names.** Unless the report says "Names confirmed", write "someone using the name news.example", not
+- **Unconfirmed names.** Unless the report says "Names confirmed", or you looked a name up and it matched, write "someone using the name news.example", not
   "news.example". Anyone can put any domain in a file.
 - **Seals.** "Sealed by" is the name in a certificate. If it isn't on one of the C2PA trust lists, don't rely on that name.
   Rely on the signers in the table.

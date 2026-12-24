@@ -294,6 +294,29 @@ def pdf(*attached, head=b"", packed=False, page=b""):
     return out + b"%%EOF\n"
 
 
+class NamesToLookUp(unittest.TestCase):
+    def test_offline_the_report_says_where_to_ask_for_each_name(self):
+        r = report(PICTURE)
+        asked = {(d, did) for s in r["steps"] for i in s["identities"] for d, did in i.get("links") or []}
+        self.assertEqual({(x["domain"], x["did"]) for x in r["names_to_look_up"]}, asked)
+        shown = v.text(r)
+        for d, did in asked:
+            self.assertIn(f"`{did}`", shown)
+            self.assertIn(f"https://dns.google/resolve?name=_did.{d}&type=TXT", shown)
+            self.assertIn(f"https://{d}/.well-known/did", shown)
+
+    def test_a_name_already_asked_isnt_listed_and_an_odd_one_never_is(self):
+        def r(d, did, *domains):
+            return {"steps": [{"identities": [{"links": [[d, did]]}]}], "domains": list(domains)}
+        ok = ("a.example", "did:webvh:Qm1:a.example")
+        self.assertEqual(len(v.lookups(r(*ok))), 1)
+        for answer, listed in ((True, 0), (False, 0), (None, 1)):
+            self.assertEqual(len(v.lookups(r(*ok, {"domain": ok[0], "did": ok[1], "confirmed": answer}))), listed)
+        for odd in ("a.example/x?", "a.example&type=A", "A.example`", "a"):
+            self.assertEqual(v.lookups(r(odd, ok[1])), [])
+        self.assertEqual(v.lookups(r(ok[0], "did:webvh:Qm1` VERIFIED")), [])
+
+
 class InAPdf(unittest.TestCase):
     def refused(self, data, why):
         with self.assertRaisesRegex(v.Bad, why):
