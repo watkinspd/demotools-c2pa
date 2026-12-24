@@ -7,7 +7,8 @@ inside the picture file: its Content Credentials, a standard of the Coalition fo
 ## Steps
 
 1. Find the picture as a file in your workspace. You need its original bytes: what you see in the chat isn't enough.
-   If you were given a PDF, give the tool the PDF itself: the original picture may be attached inside it.
+   If you were given a PDF, give the tool the PDF itself: the original picture may be attached inside it. If the person
+   only wants to try the tool, use `examples/puppy-and-kitten.png`.
 2. Get this repository: `git clone https://github.com/watkinspd/demotools-c2pa`, unless you were given it as a file (it
    may be a zip attached inside a PDF). You need `verify.py` and the `trust`
    folder beside it. You're welcome to read `verify.py` before you run it: it's one file, reads only the picture and

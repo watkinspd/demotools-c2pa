@@ -10,32 +10,42 @@ in the C2PA Conformance Program.
 
 It's one Python file, and every check follows a public standard: [STANDARDS.md](STANDARDS.md) lists them.
 
-## Ask an AI assistant
+There are two ways to use it:
 
-Attach the picture as a **file** (the original, not a screenshot) and ask:
+- **[Give one PDF to an AI assistant](#the-easy-way-one-pdf).** Nothing to install, and no GitHub needed.
+- **[Use this repository](#use-this-repository)**, on your own computer or with an AI assistant, with the example here or
+  with your own pictures.
 
-> What is this picture, and who made it? This repository may help: https://github.com/watkinspd/demotools-c2pa
+## The easy way: one PDF
 
-Many chat apps and phones convert pictures on the way, which removes their credentials. If the answer is "no Content
-Credentials", send a PDF with the original picture attached inside it, or a zip.
+[Download puppy-and-kitten-all-in-one.pdf](https://github.com/watkinspd/demo-image/raw/main/puppy-and-kitten-all-in-one.pdf).
+It has a picture, this tool and the instructions inside it. Attach it to a new chat as a **file**, and ask:
 
-If the assistant can't download from GitHub, give it the tool as a file too:
-[picture-checker.pdf](https://github.com/watkinspd/demotools-c2pa/raw/main/picture-checker.pdf) has a zip of this
-repository attached inside it, at the version its page names. Then ask:
+> What is this picture, and who made it? Follow the instructions in the PDF to check it, check the names online too, and
+> tell me how sure you are.
 
-> Use the tool inside picture-checker.pdf to check my picture, and check the names online too. Follow the tool's own
-> instructions, and tell me in plain words who made this picture, how, and how sure you are.
+This works with Claude, ChatGPT and Grok, as of December 2026. It doesn't work with Gemini.
 
-Assistants: start with [AGENTS.md](AGENTS.md).
+## Use this repository
 
-## Run it yourself
+[examples/](examples/) has the same picture to try, in two forms:
+
+| File | Use it |
+|---|---|
+| [puppy-and-kitten.png](examples/puppy-and-kitten.png) | On your own computer, or with an assistant that works in a copy of this repository. It's the signed original. |
+| [puppy-and-kitten.pdf](examples/puppy-and-kitten.pdf) | In a chat. The same PNG is attached inside it, so the chat app can't change it. |
+
+### On your own computer
 
 ```bash
 git clone https://github.com/watkinspd/demotools-c2pa
 cd demotools-c2pa
 pip install cryptography
-python3 verify.py --online picture.png
+python3 verify.py --online examples/puppy-and-kitten.png
 ```
+
+The PDF gives the same answer: `python3 verify.py --online examples/puppy-and-kitten.pdf`. To check your own picture, give
+its name instead.
 
 | Option | What it does |
 |---|---|
@@ -45,6 +55,25 @@ python3 verify.py --online picture.png
 
 It needs Python 3.9 or later. If the C2PA project's own library is there too (`pip install c2pa-python`, Python 3.10 or
 later), its answer is included as a second opinion.
+
+### With an AI assistant
+
+If your assistant can run code and reach GitHub, attach a picture as a file and ask:
+
+> What is this picture, and who made it? This repository may help: https://github.com/watkinspd/demotools-c2pa
+
+If it can't reach GitHub, attach the tool as a file too:
+[picture-checker.pdf](https://github.com/watkinspd/demotools-c2pa/raw/main/picture-checker.pdf) has a zip of the tool
+attached inside it, at the version its page names. Attach it with the picture's PDF, and ask:
+
+> Use the tool inside picture-checker.pdf to check my picture, and check the names online too. Follow the tool's own
+> instructions, and tell me in plain words who made this picture, how, and how sure you are.
+
+**Using your own picture:** send the original file, not a screenshot. Many chat apps and phones convert pictures on the way,
+which removes their credentials. If the answer is "no Content Credentials", send a PDF with the original picture attached
+inside it, or a zip.
+
+Assistants: start with [AGENTS.md](AGENTS.md).
 
 ## What the answer means
 
@@ -81,9 +110,13 @@ are expired, revoked, swapped or forged.
 
 ## Licence
 
-Copyright 2026 Peter Watkins. [Apache 2.0](LICENSE), for everything except the two certificate lists in
-[trust/](trust/), which are other people's work: the C2PA Trust List (CC BY 4.0) and the interim list (Apache 2.0,
-copyright 2020 Adobe). [NOTICE](NOTICE) says where each came from. Every file's licence is recorded in the
+Copyright 2026 Peter Watkins. [Apache 2.0](LICENSE), for everything except:
+
+- the example picture in [examples/](examples/), as a PNG and a PDF: [CC0 1.0](LICENSES/CC0-1.0.txt), so use it as you like
+- the two certificate lists in [trust/](trust/), which are other people's work: the C2PA Trust List (CC BY 4.0) and the
+  interim list (Apache 2.0, copyright 2020 Adobe)
+
+[NOTICE](NOTICE) says where the lists came from. Every file's licence is recorded in the
 [REUSE](https://reuse.software) format.
 
 - **How it was written.** With Claude Code, Anthropic's AI coding tool, directed by Peter Watkins, from the public
@@ -91,7 +124,7 @@ copyright 2020 Adobe). [NOTICE](NOTICE) says where each came from. Every file's 
   from the specifications.
 - **What you install yourself.** `cryptography` (Apache 2.0 or BSD 3-Clause) and, if you want it, `c2pa-python` (MIT or
   Apache 2.0). Neither is included here.
-- **Your pictures.** Checking a picture gives nobody any rights in it. No pictures are included here.
+- **Your pictures.** Checking a picture gives nobody any rights in it.
 
 ## Names
 

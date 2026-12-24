@@ -1,6 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Peter Watkins
 # SPDX-License-Identifier: Apache-2.0
 
-# The PDF carries a zip of everything else: not itself
+# The PDF carries a zip of the tool: not itself, nor the example picture
 picture-checker.pdf export-ignore
+examples export-ignore
+*.png binary
+*.pdf binary
 .gitattributes export-ignore
