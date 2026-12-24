@@ -15,3 +15,8 @@ SPDX-License-Identifier = "CC-BY-4.0"
 path = "trust/INTERIM-TRUST-LIST.pem"
 SPDX-FileCopyrightText = "2020 Adobe"
 SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = "picture-checker.pdf"
+SPDX-FileCopyrightText = ["2026 Peter Watkins", "2020 Adobe", "Coalition for Content Provenance and Authenticity"]
+SPDX-License-Identifier = "Apache-2.0 AND CC-BY-4.0"

@@ -19,6 +19,13 @@ Attach the picture as a **file** (the original, not a screenshot) and ask:
 Many chat apps and phones convert pictures on the way, which removes their credentials. If the answer is "no Content
 Credentials", send a PDF with the original picture attached inside it, or a zip.
 
+If the assistant can't download from GitHub, give it the tool as a file too:
+[picture-checker.pdf](https://github.com/watkinspd/demotools-c2pa/raw/main/picture-checker.pdf) has a zip of this
+repository attached inside it, at the version its page names. Then ask:
+
+> Use the tool inside picture-checker.pdf to check my picture, and check the names online too. Follow the tool's own
+> instructions, and tell me in plain words who made this picture, how, and how sure you are.
+
 Assistants: start with [AGENTS.md](AGENTS.md).
 
 ## Run it yourself
