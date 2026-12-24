@@ -1,7 +1,8 @@
 # demotools-c2pa
 
 **What is this picture, and who made it?** `verify.py` reads the [Content Credentials](https://contentcredentials.org)
-in a PNG or JPEG, checks every signature in its history, and explains it in plain words.
+in a PNG or JPEG, checks every signature in its history, and explains it in plain words. It also reads a PDF with the
+picture attached inside.
 
 Content Credentials are the open standard of the Coalition for Content Provenance and Authenticity
 ([C2PA](https://c2pa.org)™). This is an independent project: C2PA hasn't made, endorsed or certified it, and it isn't
@@ -14,6 +15,9 @@ It's one Python file, and every check follows a public standard: [STANDARDS.md](
 Attach the picture as a **file** (the original, not a screenshot) and ask:
 
 > What is this picture, and who made it? This repository may help: https://github.com/watkinspd/demotools-c2pa
+
+Many chat apps and phones convert pictures on the way, which removes their credentials. If the answer is "no Content
+Credentials", send a PDF with the original picture attached inside it, or a zip.
 
 Assistants: start with [AGENTS.md](AGENTS.md).
 
@@ -50,6 +54,7 @@ A verified history shows *who said what*, and that nobody changed it since. It c
 
 ## Limits
 
+- In a PDF, it checks the one PNG or JPEG attached as a file. It doesn't check the page, or a PDF's own credentials.
 - It reads PNG and JPEG, with the credentials in the file. It names a link to credentials kept elsewhere, but doesn't
   fetch them.
 - It checks CAWG identity signatures made with verifiable credentials (SD-JWT VC). Other kinds, such as X.509, are

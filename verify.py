@@ -8,6 +8,8 @@
     python3 verify.py --online picture.png    also ask each domain whether the identity is really its own
     python3 verify.py --json picture.png      everything, as JSON
 
+A PDF works too, if the signed picture is attached inside it: apps that convert pictures leave a PDF's attachments alone.
+
 One file. It needs Python 3.9 or later and the `cryptography` package. It uses the network only with --online.
 If the C2PA project's own library is installed (`pip install c2pa-python`), its answer is asked for as well.
 
@@ -117,6 +119,37 @@ def show(t):
 # ---------------------------------------------------------------- 1. finding the manifest in the file
 
 
+def attached_picture(pdf):
+    """The one PNG or JPEG attached inside a PDF, exactly as it was attached (ISO 32000, embedded file streams)"""
+    need(not re.search(rb"/Encrypt\b", pdf), "the PDF is encrypted, so what's attached can't be read")
+    found = []
+    for m in re.finditer(rb"/Type\s*/EmbeddedFile\b", pdf):
+        start = pdf.rfind(b" obj", 0, m.start())
+        at = re.compile(rb"stream\r?\n").search(pdf, m.end())
+        need(start >= 0 and at and at.start() - start < 4096, "the PDF's attachment can't be read")
+        head = pdf[start : at.start()]
+        need(b"endobj" not in head, "the PDF's attachment can't be read")
+        # Its own length, not the one in /Params: a direct number, or else up to the stream's end
+        size = re.search(rb"/Length\s+(\d+)(?!\s+\d+\s+R)\b", head)
+        end = at.end() + int(size.group(1)) if size else pdf.find(b"endstream", at.end())
+        need(at.end() <= end and re.match(rb"\s*endstream", pdf[end : end + 16]), "the PDF's attachment can't be read")
+        body = pdf[at.end() : end]
+        if b"/Filter" in head:
+            need(re.search(rb"/Filter\s*\[?\s*/FlateDecode\s*\]?\s*[/>]", head) and b"/DecodeParms" not in head,
+                 "the PDF's attachment is packed in a way this tool doesn't read")
+            z = zlib.decompressobj()
+            try:
+                body = z.decompress(body, MAX_FILE)
+            except zlib.error:
+                raise Bad("the PDF's attachment can't be unpacked")
+            need(z.eof, "the PDF's attachment is cut off or too large")
+        if body[:8] == b"\x89PNG\r\n\x1a\n" or body[:2] == b"\xff\xd8":
+            found.append(body)
+    need(found, "this PDF has no PNG or JPEG attached inside it, and this tool doesn't read a PDF's own credentials")
+    need(len(found) == 1, "the PDF has more than one picture attached, so it isn't clear which one is meant")
+    return found[0]
+
+
 def read_store(data):
     """The C2PA manifest store in a PNG or JPEG, and the byte ranges of the file it takes up"""
     if data[:8] == b"\x89PNG\r\n\x1a\n":
@@ -153,7 +186,7 @@ def read_store(data):
                 stores.append((store, [r for b, r in ranges if b == box]))
         need(len(stores) <= 1, "the JPEG has more than one C2PA manifest store")
         return stores[0] if stores else (None, [])
-    raise Bad("this tool reads PNG and JPEG files, and this is neither")
+    raise Bad("this tool reads a PNG, a JPEG, or a PDF with one attached, and this is none of them")
 
 
 def remote_manifest(data):
@@ -1254,6 +1287,10 @@ def check(path, online=False):
     with open(path, "rb") as f:
         data = f.read()
     out = {"file": os.path.basename(path), "sha256": hashlib.sha256(data).hexdigest(), "steps": []}
+    in_pdf = b"%PDF-" in data[:1024] and data[:4] != b"\x89PNG"
+    if in_pdf:
+        data = attached_picture(data)
+        out["attached_picture_sha256"] = hashlib.sha256(data).hexdigest()
     store, ranges = read_store(data)
     if store is None:
         out.update(verdict="no credentials", problems=[], unchecked=[], linked_manifest=remote_manifest(data))
@@ -1323,7 +1360,8 @@ def check(path, online=False):
     links = {tuple(x) for s in steps for i in s["identities"] for x in i.get("links") or []}
     confirmed = {(d["domain"], d["did"]) for d in out.get("domains") or [] if d["confirmed"]}
     out["names_confirmed_online"] = None if not links else links <= confirmed
-    lib = second_opinion(path)
+    # The library reads a file, and this tool writes none
+    lib = None if in_pdf else second_opinion(path)
     out["c2pa_library"] = lib
     if lib and lib["unexpected"]:
         problems.append(f"the C2PA project's library reports {', '.join(lib['unexpected'])}")
@@ -1378,6 +1416,9 @@ def kind_of(vct):
 def text(r):
     """The report for a person, in Markdown. Words say everything that matters: no colour, no symbols alone"""
     o = [f"# {clean(r['file'])}", ""]
+    if r.get("attached_picture_sha256"):
+        o += ["This is about the **picture attached inside the PDF**, not the page the PDF shows. Nothing here vouches for the "
+              "page: compare the two by eye.", ""]
     if r["verdict"] == "no credentials":
         o += ["**No Content Credentials were found in this file.**", ""]
         if r.get("linked_manifest"):
@@ -1459,7 +1500,8 @@ def text(r):
         agrees = "found a problem" if lib["unexpected"] else "agrees that the file is intact"
         o.append(f"- Second opinion: the C2PA project's own library, {lib['library']}, {agrees}.")
     elif r["steps"]:
-        o.append("- No second opinion: the C2PA project's own library (c2pa-python) isn't installed.")
+        why = "wasn't asked, since the picture is inside a PDF" if r.get("attached_picture_sha256") else "isn't installed"
+        o.append(f"- No second opinion: the C2PA project's own library (c2pa-python) {why}.")
     return "\n".join(o)
 
 
@@ -1470,7 +1512,7 @@ def plain(x):
 
 def main():
     ap = argparse.ArgumentParser(description="What is this picture, and who made it? Checks its Content Credentials (C2PA).")
-    ap.add_argument("file", help="a PNG or JPEG: the original file, not a screenshot of it")
+    ap.add_argument("file", help="a PNG or JPEG, or a PDF with one attached: the original file, not a screenshot of it")
     ap.add_argument("--online", action="store_true", help="also ask each signer's domain whether the identity is its own")
     ap.add_argument("--json", action="store_true", help="print everything, as JSON")
     args = ap.parse_args()

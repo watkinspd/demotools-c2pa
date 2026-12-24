@@ -5,12 +5,14 @@
 
 A made-up signed picture (make_picture.py), whole and tampered with, then the identity checks one at a time."""
 
+import hashlib
 import json
 import os
 import struct
 import sys
 import tempfile
 import unittest
+import zlib
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -279,6 +281,52 @@ class Credentials(unittest.TestCase):
         c.logs.key(f"did:key:{k}#{k}", "authentication", SIGNED)
         with self.assertRaises(v.Bad):  # a did:key can hold a credential, never issue one
             c.logs.key(f"did:key:{k}#{k}", "assertionMethod", SIGNED)
+
+
+def pdf(*attached, head=b"", packed=False, page=b""):
+    """A PDF with these files attached: only the parts the tool reads"""
+    out = b"%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Names << /EmbeddedFiles << >> >> >>\nendobj\n" + page
+    for n, a in enumerate(attached, 2):
+        body = zlib.compress(a) if packed else a
+        out += b"%d 0 obj\n<< /Type /EmbeddedFile %s /Length %d /Params << /Size %d >> >>\nstream\n" % (
+            n, b"/Filter /FlateDecode " + head if packed else head, len(body), len(a))
+        out += body + b"\nendstream\nendobj\n"
+    return out + b"%%EOF\n"
+
+
+class InAPdf(unittest.TestCase):
+    def refused(self, data, why):
+        with self.assertRaisesRegex(v.Bad, why):
+            report(data)
+
+    def test_the_attached_picture_is_checked_as_it_would_be_alone(self):
+        alone = report(PICTURE)
+        for packed in (False, True):
+            r = report(pdf(b"just a note", PICTURE, packed=packed))
+            self.assertEqual((r["verdict"], r["problems"], r["steps"]), (alone["verdict"], [], alone["steps"]))
+            self.assertEqual(r["attached_picture_sha256"], hashlib.sha256(PICTURE).hexdigest())
+            self.assertIn("not the page the PDF shows", v.text(r))
+        self.assertNotIn("PDF", v.text(alone))
+
+    def test_a_changed_picture_fails_in_a_pdf_too(self):
+        at = next(p for kind, p, _ in chunks(PICTURE) if kind == b"IDAT")
+        self.assertEqual(report(pdf(flip(at + 10)))["verdict"], "failed")
+
+    def test_it_must_be_clear_which_picture_is_meant(self):
+        self.refused(pdf(PICTURE, PICTURE), "more than one picture")
+        self.refused(pdf(b"just a note"), "no PNG or JPEG attached")
+        # A picture drawn on the page isn't an attachment
+        page = b"9 0 obj\n<< /Type /XObject /Subtype /Image /Length %d >>\nstream\n" % len(PICTURE) + PICTURE + b"\nendstream\nendobj\n"
+        self.refused(pdf(page=page), "no PNG or JPEG attached")
+
+    def test_an_attachment_it_cant_read_is_refused(self):
+        self.refused(pdf(PICTURE, head=b"/Filter /ASCIIHexDecode"), "packed in a way")
+        self.refused(pdf(PICTURE, head=b"/Filter /FlateDecode"), "can't be unpacked")
+        self.refused(pdf(PICTURE).replace(b"%%EOF", b"/Encrypt 5 0 R"), "encrypted")
+        self.refused(pdf(PICTURE).replace(b"/Length %d" % len(PICTURE), b"/Length %d" % (len(PICTURE) - 9)), "can't be read")
+        with mock.patch.object(v, "MAX_FILE", 4000):
+            z = pdf(b"\x89PNG\r\n\x1a\n" + bytes(100000), packed=True)
+            self.refused(z, "cut off or too large")
 
 
 class Showing(unittest.TestCase):
