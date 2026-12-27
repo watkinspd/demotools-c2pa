@@ -1155,10 +1155,13 @@ def check_identity(m, label, logs, lists):
     return out
 
 
-def check_identities(m):
+def check_identities(m, published=None):
+    """The signers, checked against the DID histories the file carries or, for a DID in `published`, against that
+    history instead"""
     records = next((m.data(a) for a in m.assertions if RECORDS.fullmatch(a)), None)
     records = records if isinstance(records, dict) else {}
     did_logs = [r for r in records.get("did_logs") or [] if isinstance(r, dict)]
+    did_logs = [{**r, "did_jsonl": published[r.get("did")]} if r.get("did") in (published or {}) else r for r in did_logs]
     lists = [r for r in records.get("status_lists") or [] if isinstance(r, dict)]
     logs = Logs(did_logs)
     # The domain names the file gives for each DID: used only where the DID itself says the same
@@ -1219,34 +1222,77 @@ def did_of_domain(domain):
 
 
 def ask_domains(steps):
-    """For each domain a signer goes by: does the domain name the same DID, and is the DID's history still the one in
-    the file? Each answer is True, False (it says otherwise) or None (no answer)"""
-    out = {}
-    for s in steps:
+    """For each domain a signer goes by: does the domain name the same DID, and does the DID's published history agree
+    with the file's? The file's copy may stop short of the published one, which is what a history that has grown since
+    the signing looks like, but also one cut short to hide that a key had been replaced. So the signers are checked
+    again against the published history, as of the time of signing. Each answer is True, False (it says otherwise) or
+    None (no answer)"""
+    out, published, rechecked = {}, {}, {}
+    verified = {id(i) for s in steps for i in s["identities"] if i["verdict"] == "verified"}
+
+    def history(did):
+        """The DID's published history, checked: (its text, None, None), or (None, why not, False if that's a no and
+        None if there was no answer)"""
+        if did not in published:
+            try:
+                host = did.split(":")[3:]
+                path = "/".join(host[1:]) if host[1:] else ".well-known"
+                text = fetch(f"https://{host[0]}/{path}/did.jsonl")
+            except Bad as e:
+                published[did] = None, f"its history couldn't be fetched: {e}", None
+                return published[did]
+            try:
+                check_log(text, did)
+                published[did] = text, None, None
+            except Bad as e:
+                published[did] = None, f"the identity's published history doesn't verify: {e}", False
+        return published[did]
+
+    def agrees(n, s, did):
+        """Whether the published history bears out step n's signers: (confirmed, detail), or None if it does"""
+        text, why, answer = history(did)
+        if text is None:
+            return answer, why
+        lines = lambda t: [x for x in t.splitlines() if x.strip()]
+        now, then = lines(text), lines(s["logs"].raw.get(did) or "")
+        if now[: len(then)] != then:
+            return False, "the identity's published history isn't the one in the file"
+        if len(now) == len(then):
+            return None
+        if (n, did) not in rechecked:
+            rechecked[n, did] = s["recheck"]({did: text})
+        failed = [(was, now_) for was, now_ in zip(s["identities"], rechecked[n, did])
+                  if id(was) in verified and now_["verdict"] != "verified"]
+        for was, now_ in failed:
+            # The signer's own row says so too, not only the domain's
+            was.update(verdict="failed", problem=f"by its identity's published history, {now_['problem']}")
+        if failed:
+            was, now_ = failed[0]
+            who = clean(was["name"] or was.get("did") or "a signer")
+            return False, (
+                f"the identity's published history has entries the file leaves out, and by it {who} doesn't hold: "
+                f"{now_['problem']}"
+            )
+        return None
+
+    for n, s in enumerate(steps):
         for i in s["identities"]:
             for domain, did in i.get("links") or []:
-                if (domain, did) in out:
-                    continue
-                r = {"domain": domain, "did": did, "confirmed": None, "detail": ""}
-                out[(domain, did)] = r
-                live, where = did_of_domain(domain)
-                if live is None:
-                    r["detail"] = f"couldn't be asked: {where}"
-                    continue
-                if live != did:
-                    r.update(confirmed=False, detail=f"{domain} names another identity: {live}")
-                    continue
-                try:
-                    host = did.split(":")[3:]
-                    path = "/".join(host[1:]) if host[1:] else ".well-known"
-                    now = fetch(f"https://{host[0]}/{path}/did.jsonl").splitlines()
-                    then = s["logs"].raw[did].splitlines()
-                    if now[: len(then)] == then:
-                        r.update(confirmed=True, detail=f"by {where}")
+                r = out.get((domain, did))
+                if r is None:
+                    r = out[(domain, did)] = {"domain": domain, "did": did, "confirmed": None, "detail": ""}
+                    live, where = did_of_domain(domain)
+                    if live is None:
+                        r["detail"] = f"couldn't be asked: {where}"
+                    elif live != did:
+                        r.update(confirmed=False, detail=f"{domain} names another identity: {live}")
                     else:
-                        r.update(confirmed=False, detail="the identity's published history isn't the one in the file")
-                except Bad as e:
-                    r["detail"] = f"{domain} names it, but its history couldn't be fetched: {e}"
+                        r.update(confirmed=True, detail=f"by {where}")
+                if r["confirmed"]:
+                    answer = agrees(n, s, did)
+                    if answer:
+                        confirmed, why = answer
+                        r.update(confirmed=confirmed, detail=why if confirmed is False else f"{domain} names it, but {why}")
     return list(out.values())
 
 
@@ -1361,6 +1407,7 @@ def check(path, online=False):
             "sealed_by": m.signer, "seal_trusted_by": m.trusted,
             "time_stamp": show(m.time) if m.time else None, "time_stamp_by": m.time_by,
             "identities": identities, "problems": m.problems, "logs": logs,
+            "recheck": lambda published, m=m: check_identities(m, published)[0],
         })
     steps.reverse()
     out["steps"] = steps
@@ -1380,6 +1427,7 @@ def check(path, online=False):
         problems.append(f"the C2PA project's library reports {', '.join(lib['unexpected'])}")
     for s in steps:
         s.pop("logs")
+        s.pop("recheck")
     out.update(problems=problems, unchecked=unchecked)
     out["verdict"] = "failed" if problems else "partly checked" if unchecked else "verified"
     return out
@@ -1448,10 +1496,16 @@ def text(r):
         "verified": "**VERIFIED.** The picture is unchanged since it was signed, and every signature in its history holds.",
     }[r["verdict"]]]
     if names is True:
-        o += ["", "**Names confirmed.** Each domain below says the identity that signed is its own."]
+        o += ["", "**Names confirmed.** Each domain below says the identity that signed is its own, and the signers hold "
+              "against each identity's published history."]
+        if any(s["identities"] and not s["time_stamp"] for s in r["steps"]):
+            o += ["", "Some of it has no time stamp, so its keys were checked as of the date its signers gave. Someone "
+                  "holding a key that has since been replaced could give an earlier date."]
     elif names is False:
         o += ["", "**Names not confirmed.** The domain names below are what the signers call themselves. Anyone can claim a "
-              "domain in a file; run again with `--online` to ask the domains themselves, or see Names to look up."
+              "domain in a file; run again with `--online` to ask the domains themselves, or see Names to look up. "
+              "Without it, the file alone can't show whether its signers' identities have newer history it leaves out, "
+              "such as a key replaced before the signing."
               if "domains" not in r else "**Names not all confirmed.** See Domains."]
     o += ["", "## What happened, oldest first", ""]
     for n, s in enumerate(r["steps"], 1):
