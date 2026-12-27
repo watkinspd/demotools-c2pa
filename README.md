@@ -79,8 +79,10 @@ Assistants: start with [AGENTS.md](AGENTS.md).
 
 - **Verified**: the picture hasn't changed since it was last signed, and every signature and credential in its history
   holds.
-- **Names confirmed**: each domain itself says the identity that signed is its own. Without `--online`, a name is only
-  what the signer calls itself, and the report lists where to look each one up in a browser.
+- **Names confirmed**: each domain itself says the identity that signed is its own, and the signers hold against
+  each identity's published history, not only the copy in the file. Without `--online`, a name is only what the signer
+  calls itself, the report lists where to look each one up in a browser, and the file alone can't show a newer history
+  it leaves out.
 - **Failed**: something was changed, forged, expired or revoked. The report says what.
 - **Partly checked**: nothing is wrong, but something couldn't be checked. The report says what.
 - **No Content Credentials**: this says nothing about whether the picture is real. Screenshots, chat apps and social

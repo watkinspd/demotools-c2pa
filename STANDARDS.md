@@ -71,7 +71,9 @@ special meaning.
 - **A domain's own identity** (`--online`). The DID names the domain in `alsoKnownAs`, from DID Core. The domain names
   the DID in a TXT record `did=…` at `_did.<domain>`, or in a text file at `/.well-known/did`. The IETF draft
   [High Assurance DIDs with DNS](https://datatracker.ietf.org/doc/draft-carter-high-assurance-dids-with-dns/) uses the
-  same `_did` name, with a URI record.
+  same `_did` name, with a URI record. The DID's published history must begin with the copy in the file. If it goes
+  on further, it is checked, and the signers are checked again against it, as of the time of signing: a file can't hide
+  that a key was replaced by leaving out the newest entries.
 - **Keys kept for one job.** A key whose name starts with `email-`, `attest-`, `catalog-` or `wake-` and a number isn't
   accepted for signing other credentials. This is stricter than the standards ask.
 - **As of when.** Credentials are checked as of the file's time stamp. A signer may have signed up to 25 hours before it,

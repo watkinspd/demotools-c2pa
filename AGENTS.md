@@ -23,7 +23,8 @@ inside the picture file: its Content Credentials, a standard of the Coalition fo
    lists the addresses under "Names to look up". Compare each answer with the file by code, letter for letter, and say
    which ones matched, which didn't, and which wouldn't open. Never assume a match. If you have no browser either, give
    the person the addresses and offer to compare what they find. `--online` checks a little more than this: that the
-   identity's published history is still the one in the file.
+   identity's published history agrees with the one in the file, and that no key used had been replaced before the
+   signing, even if the file leaves that out.
 
    If you can install packages, `pip install c2pa-python` first adds a
    second opinion from the C2PA project's own library.

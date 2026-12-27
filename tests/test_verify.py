@@ -19,6 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.dirname(HERE), HERE]
 
 import verify as v  # noqa: E402
+import make_picture as mp  # noqa: E402
 from make_picture import (  # noqa: E402
     DAY, SIGNED, T0, enc, entry, jwt, key, lines, make_did, make_picture, mk, status_token,
 )
@@ -173,6 +174,40 @@ class Online(unittest.TestCase):
 
         r = self.ask(down)
         self.assertEqual((r["problems"], r["names_confirmed_online"]), ([], False))
+
+    def cut_short(self, replaced_on):
+        """The picture, signed on day 10, whose file carries only the first entry of each signer's DID history, while
+        the published histories go on to replace the key on `replaced_on`. From John Jordan's report"""
+        published = {}
+
+        class CutShort(mp.Signers):
+            def __init__(self):
+                super().__init__()
+                for did, log, root in ((self.issuer, self.issuer_log, 10), (self.holder, self.holder_log, 20)):
+                    second = {k: x for k, x in log[1].items() if k != "proof"}
+                    second["versionTime"] = v.show(T0 + replaced_on * DAY)
+                    published[did] = lines([log[0], entry(second, log[0]["versionId"], 2, key(root + 1))])
+                    self.logs[did] = lines(log[:1])
+
+        with mock.patch.object(mp, "Signers", CutShort):
+            picture, who = mp.make_picture()
+
+        def fetch(url, accept=""):
+            if "dns-query" in url:
+                return json.dumps({"Answer": [{"data": f'"did={who.links[url.split("_did.")[1].split("&")[0]]}"'}]})
+            return next(t for d, t in published.items() if d.split(":")[-1] in url)
+
+        with mock.patch.object(v, "fetch", fetch):
+            return report(picture, online=True)
+
+    def test_a_history_cut_short_to_hide_a_replaced_key_fails(self):
+        r = self.cut_short(replaced_on=5)
+        self.assertEqual((r["verdict"], r["names_confirmed_online"]), ("failed", False))
+        self.assertEqual([i["verdict"] for s in r["steps"] for i in s["identities"]], ["failed", "failed"])
+
+    def test_a_history_that_grew_after_the_signing_still_holds(self):
+        r = self.cut_short(replaced_on=20)
+        self.assertEqual((r["problems"], r["names_confirmed_online"]), ([], True))
 
     def test_only_public_https_addresses(self):
         for url in ("http://a.example/x", "https://127.0.0.1/x", "https://localhost/x", "https://a.example:8080/",
