@@ -3,7 +3,6 @@
 
 # The PDFs carry a zip of the tool: not themselves, nor the example picture
 checker-only.pdf export-ignore
-all-in-one-puppy-kitten.pdf export-ignore
 examples export-ignore
 *.png binary
 *.pdf binary

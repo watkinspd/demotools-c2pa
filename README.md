@@ -18,7 +18,7 @@ There are two ways to use it:
 
 ## The easy way: one PDF
 
-[Download all-in-one-puppy-kitten.pdf](https://github.com/watkinspd/demotools-c2pa/raw/main/all-in-one-puppy-kitten.pdf).
+[Download all-in-one-puppy-kitten.pdf](https://github.com/watkinspd/demotools-c2pa/raw/main/examples/all-in-one-puppy-kitten.pdf).
 It has a picture, this tool and the instructions inside it. Attach it to a new chat as a **file**, and ask:
 
 > What is this picture, and who made it? Follow the instructions in the PDF to check it, check the names online too, and
@@ -28,12 +28,13 @@ This works with Claude, ChatGPT and Grok, as of December 2026. It doesn't work w
 
 ## Use this repository
 
-[examples/](examples/) has the same picture to try, in two forms:
+[examples/](examples/) has the same picture to try, in three forms:
 
 | File | Use it |
 |---|---|
 | [original-puppy-kitten.png](examples/original-puppy-kitten.png) | On your own computer, or with an assistant that works in a copy of this repository. It's the signed original. |
 | [no-checker-puppy-kitten.pdf](examples/no-checker-puppy-kitten.pdf) | In a chat. The same PNG is attached inside it, so the chat app can't change it. |
+| [all-in-one-puppy-kitten.pdf](examples/all-in-one-puppy-kitten.pdf) | In a chat, with nothing else: the PNG, this tool and the instructions are all inside it. See [the easy way](#the-easy-way-one-pdf). |
 
 ### On your own computer
 
@@ -114,7 +115,8 @@ are expired, revoked, swapped or forged.
 
 Copyright 2026 Peter Watkins. [Apache 2.0](LICENSE), for everything except:
 
-- the example picture in [examples/](examples/), as a PNG and a PDF: [CC0 1.0](LICENSES/CC0-1.0.txt), so use it as you like
+- the example picture in [examples/](examples/), in each of its forms: [CC0 1.0](LICENSES/CC0-1.0.txt), so use it as you like.
+  The all-in-one PDF there also carries a copy of this tool, which keeps the tool's own licences.
 - the two certificate lists in [trust/](trust/), which are other people's work: the C2PA Trust List (CC BY 4.0) and the
   interim list (Apache 2.0, copyright 2020 Adobe)
 
