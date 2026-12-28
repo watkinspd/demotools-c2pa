@@ -2,6 +2,6 @@ __pycache__/
 .venv/
 # Pictures to check stay out of the repository, except the example
 *.png
-!examples/puppy-and-kitten.png
+!examples/original-puppy-kitten.png
 *.jpg
 *.jpeg

@@ -18,7 +18,7 @@ There are two ways to use it:
 
 ## The easy way: one PDF
 
-[Download puppy-and-kitten-all-in-one.pdf](https://github.com/watkinspd/demo-image/raw/main/puppy-and-kitten-all-in-one.pdf).
+[Download all-in-one-puppy-kitten.pdf](https://github.com/watkinspd/demotools-c2pa/raw/main/all-in-one-puppy-kitten.pdf).
 It has a picture, this tool and the instructions inside it. Attach it to a new chat as a **file**, and ask:
 
 > What is this picture, and who made it? Follow the instructions in the PDF to check it, check the names online too, and
@@ -32,8 +32,8 @@ This works with Claude, ChatGPT and Grok, as of December 2026. It doesn't work w
 
 | File | Use it |
 |---|---|
-| [puppy-and-kitten.png](examples/puppy-and-kitten.png) | On your own computer, or with an assistant that works in a copy of this repository. It's the signed original. |
-| [puppy-and-kitten.pdf](examples/puppy-and-kitten.pdf) | In a chat. The same PNG is attached inside it, so the chat app can't change it. |
+| [original-puppy-kitten.png](examples/original-puppy-kitten.png) | On your own computer, or with an assistant that works in a copy of this repository. It's the signed original. |
+| [no-checker-puppy-kitten.pdf](examples/no-checker-puppy-kitten.pdf) | In a chat. The same PNG is attached inside it, so the chat app can't change it. |
 
 ### On your own computer
 
@@ -41,10 +41,10 @@ This works with Claude, ChatGPT and Grok, as of December 2026. It doesn't work w
 git clone https://github.com/watkinspd/demotools-c2pa
 cd demotools-c2pa
 pip install cryptography
-python3 verify.py --online examples/puppy-and-kitten.png
+python3 verify.py --online examples/original-puppy-kitten.png
 ```
 
-The PDF gives the same answer: `python3 verify.py --online examples/puppy-and-kitten.pdf`. To check your own picture, give
+The PDF gives the same answer: `python3 verify.py --online examples/no-checker-puppy-kitten.pdf`. To check your own picture, give
 its name instead.
 
 | Option | What it does |
@@ -63,10 +63,10 @@ If your assistant can run code and reach GitHub, attach a picture as a file and 
 > What is this picture, and who made it? This repository may help: https://github.com/watkinspd/demotools-c2pa
 
 If it can't reach GitHub, attach the tool as a file too:
-[picture-checker.pdf](https://github.com/watkinspd/demotools-c2pa/raw/main/picture-checker.pdf) has a zip of the tool
+[checker-only.pdf](https://github.com/watkinspd/demotools-c2pa/raw/main/checker-only.pdf) has a zip of the tool
 attached inside it, at the version its page names. Attach it with the picture's PDF, and ask:
 
-> Use the tool inside picture-checker.pdf to check my picture, and check the names online too. Follow the tool's own
+> Use the tool inside checker-only.pdf to check my picture, and check the names online too. Follow the tool's own
 > instructions, and tell me in plain words who made this picture, how, and how sure you are.
 
 **Using your own picture:** send the original file, not a screenshot. Many chat apps and phones convert pictures on the way,

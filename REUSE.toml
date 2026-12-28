@@ -17,11 +17,16 @@ SPDX-FileCopyrightText = "2020 Adobe"
 SPDX-License-Identifier = "Apache-2.0"
 
 [[annotations]]
-path = "picture-checker.pdf"
+path = "checker-only.pdf"
 SPDX-FileCopyrightText = ["2026 Peter Watkins", "2020 Adobe", "Coalition for Content Provenance and Authenticity"]
 SPDX-License-Identifier = "Apache-2.0 AND CC-BY-4.0"
 
 [[annotations]]
-path = ["examples/puppy-and-kitten.png", "examples/puppy-and-kitten.pdf"]
+path = ["examples/original-puppy-kitten.png", "examples/no-checker-puppy-kitten.pdf"]
 SPDX-FileCopyrightText = "2026 Peter Watkins"
 SPDX-License-Identifier = "CC0-1.0"
+
+[[annotations]]
+path = "all-in-one-puppy-kitten.pdf"
+SPDX-FileCopyrightText = ["2026 Peter Watkins", "2020 Adobe", "Coalition for Content Provenance and Authenticity"]
+SPDX-License-Identifier = "Apache-2.0 AND CC-BY-4.0 AND CC0-1.0"
